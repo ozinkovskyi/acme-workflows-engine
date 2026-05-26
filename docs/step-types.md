@@ -64,3 +64,7 @@ Pauses the run. Hard-capped at 300s per step. For longer waits, use the workflow
 3. Add the enum value to `schema.graphql:StepType` and `app/graphql_schema.py:StepType`.
 4. Document the config shape here.
 5. Bump the package version (steps are part of the public contract — backward-compat matters).
+
+## Step parallelism (next major)
+
+Future v4.0 will support parallel step execution via `Promise.all`-style fan-out — steps marked `parallel: true` run concurrently when they have no inter-step dependencies. Requires step-runner refactor; see backlog.
