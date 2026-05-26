@@ -1,0 +1,123 @@
+"""
+Acme Workflow Engine — GraphQL schema.
+Consumed by acme-admin-ui and via the public api-gateway's GraphQL proxy.
+"""
+
+type Query {
+  workflow(id: ID!): Workflow
+  workflows(filter: WorkflowFilter, limit: Int = 50, cursor: String): WorkflowConnection!
+  workflowRun(id: ID!): WorkflowRun
+  workflowRuns(workflowId: ID!, status: RunStatus, limit: Int = 50): [WorkflowRun!]!
+}
+
+type Mutation {
+  createWorkflow(input: WorkflowCreate!): Workflow!
+  updateWorkflow(id: ID!, input: WorkflowUpdate!): Workflow!
+  archiveWorkflow(id: ID!): Workflow!
+  triggerRun(workflowId: ID!, input: JSON): WorkflowRun!
+  cancelRun(runId: ID!): WorkflowRun!
+}
+
+type Subscription {
+  workflowRunUpdated(workflowId: ID!): WorkflowRun!
+}
+
+type Workflow {
+  id: ID!
+  ownerId: ID!
+  name: String!
+  description: String
+  status: WorkflowStatus!
+  schedule: String  # cron expression, or null for manual-only
+  steps: [Step!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  lastRun: WorkflowRun
+}
+
+type WorkflowConnection {
+  items: [Workflow!]!
+  nextCursor: String
+}
+
+type WorkflowRun {
+  id: ID!
+  workflowId: ID!
+  status: RunStatus!
+  triggeredBy: String  # "manual:<userId>" or "schedule:<cron>"
+  input: JSON
+  output: JSON
+  startedAt: DateTime!
+  finishedAt: DateTime
+  stepRuns: [StepRun!]!
+  errorMessage: String  # populated when status=FAILED
+}
+
+type Step {
+  index: Int!
+  type: StepType!
+  name: String!
+  config: JSON!
+}
+
+type StepRun {
+  stepIndex: Int!
+  status: RunStatus!
+  startedAt: DateTime!
+  finishedAt: DateTime
+  output: JSON
+  errorMessage: String
+}
+
+enum WorkflowStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum RunStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum StepType {
+  HTTP
+  TRANSFORM
+  BRANCH
+  DELAY
+}
+
+input WorkflowFilter {
+  ownerId: ID
+  status: WorkflowStatus
+  search: String
+}
+
+input WorkflowCreate {
+  name: String!
+  description: String
+  schedule: String
+  steps: [StepInput!]!
+  ownerId: ID!
+}
+
+input WorkflowUpdate {
+  name: String
+  description: String
+  schedule: String
+  steps: [StepInput!]
+  status: WorkflowStatus
+}
+
+input StepInput {
+  type: StepType!
+  name: String!
+  config: JSON!
+}
+
+scalar JSON
+scalar DateTime
