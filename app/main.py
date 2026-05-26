@@ -7,7 +7,7 @@ from app.graphql_schema import schema
 
 app = FastAPI(
     title="Acme Workflows Engine",
-    version="3.0.1",
+    version="3.0.2",
     description="Core workflow execution engine — GraphQL API",
 )
 
